@@ -11,6 +11,7 @@ export interface Message {
   timestamp: string;
   actions?: string[];
   visualPanel?: VisualPanel;
+  pinned?: boolean;
 }
 
 export interface AdTemplate {

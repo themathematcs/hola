@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { 
   ArrowLeft, Phone, Video, MoreVertical, Send, Smile, 
-  Paperclip, Camera, Mic, CheckCheck, Lock, Sparkles, AlertCircle
+  Paperclip, Camera, Mic, CheckCheck, Lock, Sparkles, AlertCircle,
+  Pin, X, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { Message, VisualPanel } from '../types';
 
@@ -10,16 +11,40 @@ interface PhoneMockupProps {
   isTyping: boolean;
   onSendMessage: (text: string) => void;
   onActionButtonClick: (actionText: string, visualPanel: VisualPanel) => void;
+  onTogglePin: (id: string) => void;
 }
 
 export default function PhoneMockup({ 
   messages, 
   isTyping, 
   onSendMessage, 
-  onActionButtonClick 
+  onActionButtonClick,
+  onTogglePin
 }: PhoneMockupProps) {
   const [inputText, setInputText] = useState('');
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const pinnedMessages = messages.filter(m => m.pinned);
+  const [activePinIndex, setActivePinIndex] = useState(0);
+
+  // Keep index within bounds if message is unpinned
+  useEffect(() => {
+    if (activePinIndex >= pinnedMessages.length && pinnedMessages.length > 0) {
+      setActivePinIndex(pinnedMessages.length - 1);
+    }
+  }, [pinnedMessages.length, activePinIndex]);
+
+  const scrollToMessage = (msgId: string) => {
+    const el = document.getElementById(`msg-${msgId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Visual highlight animation/flash
+      el.classList.add('ring-4', 'ring-blue-500/50', 'bg-blue-50/10', 'scale-[1.02]');
+      setTimeout(() => {
+        el.classList.remove('ring-4', 'ring-blue-500/50', 'bg-blue-50/10', 'scale-[1.02]');
+      }, 1500);
+    }
+  };
 
   // Auto-scroll to bottom of chat when new message arrives or typing changes
   useEffect(() => {
@@ -112,6 +137,75 @@ export default function PhoneMockup({
         </div>
       </div>
 
+      {/* Pinned Messages Indicator Bar */}
+      {pinnedMessages.length > 0 && (() => {
+        const currentPinned = pinnedMessages[activePinIndex] || pinnedMessages[0];
+        return (
+          <div 
+            className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 py-2 px-4 flex items-center justify-between z-30 shadow-xs shrink-0 select-none animate-fade-in"
+          >
+            <div 
+              className="flex items-center space-x-2.5 min-w-0 flex-1 cursor-pointer group/pin" 
+              onClick={() => scrollToMessage(currentPinned.id)}
+            >
+              <Pin size={12} className="text-blue-500 fill-current shrink-0 transform rotate-45 group-hover/pin:scale-110 transition-transform" />
+              <div className="min-w-0 pr-2">
+                <p className="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest flex items-center gap-1">
+                  <span>Pinned Message</span>
+                  {pinnedMessages.length > 1 && (
+                    <span className="text-slate-450 dark:text-slate-500 font-medium font-mono">({activePinIndex + 1}/{pinnedMessages.length})</span>
+                  )}
+                </p>
+                <p className="text-xs text-slate-750 dark:text-slate-200 truncate font-medium">
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {currentPinned.sender === 'user' ? 'You' : 'Copilot'}:
+                  </span>{' '}
+                  {currentPinned.text.replace(/\*(.*?)\*/g, '$1')}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-1.5 shrink-0">
+              {pinnedMessages.length > 1 && (
+                <div className="flex bg-slate-200/60 dark:bg-slate-700/60 rounded-md p-0.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActivePinIndex((prev) => (prev - 1 + pinnedMessages.length) % pinnedMessages.length);
+                    }}
+                    className="p-1 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-250 rounded hover:bg-white dark:hover:bg-slate-600 transition cursor-pointer"
+                  >
+                    <ChevronLeft size={10} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActivePinIndex((prev) => (prev + 1) % pinnedMessages.length);
+                    }}
+                    className="p-1 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-250 rounded hover:bg-white dark:hover:bg-slate-600 transition cursor-pointer"
+                  >
+                    <ChevronRight size={10} />
+                  </button>
+                </div>
+              )}
+              <button 
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTogglePin(currentPinned.id);
+                }}
+                className="text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/40 p-1.5 rounded-full transition cursor-pointer"
+                title="Unpin message"
+              >
+                <X size={13} />
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* WhatsApp Chat Area / Scroll container */}
       <div 
         id="chat-messages-container"
@@ -149,10 +243,11 @@ export default function PhoneMockup({
           return (
             <div 
               key={msg.id} 
-              className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} space-y-1 z-10 relative`}
+              id={`msg-${msg.id}`}
+              className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} space-y-1 z-10 relative group/msg transition-all duration-300`}
             >
               <div 
-                className={`relative max-w-[88%] rounded-xl px-3.5 py-2.5 shadow-xs text-[13px] leading-relaxed text-slate-800 select-text ${
+                className={`relative max-w-[88%] rounded-xl px-3.5 py-2.5 pr-8 shadow-xs text-[13px] leading-relaxed text-slate-800 select-text ${
                   isUser 
                     ? 'bg-[#DCF8C6] text-slate-900 rounded-tr-none' 
                     : 'bg-white text-slate-900 rounded-tl-none'
@@ -170,6 +265,20 @@ export default function PhoneMockup({
                     }`}
                   ></div>
                 </div>
+
+                {/* Inline Pin Button */}
+                <button
+                  type="button"
+                  onClick={() => onTogglePin(msg.id)}
+                  title={msg.pinned ? "Unpin message" : "Pin message"}
+                  className={`absolute top-1.5 right-1.5 p-1 rounded-md transition-all cursor-pointer ${
+                    msg.pinned 
+                      ? 'text-blue-600 bg-blue-50/80 dark:bg-slate-700 opacity-100' 
+                      : 'text-slate-350 hover:text-slate-650 dark:hover:text-slate-300 hover:bg-slate-100/50 opacity-0 group-hover/msg:opacity-100 focus:opacity-100'
+                  }`}
+                >
+                  <Pin size={10} className={msg.pinned ? "fill-current" : ""} />
+                </button>
 
                 <div className="break-words">
                   {!isUser && msg.id !== 'welcome' && (

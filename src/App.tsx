@@ -200,6 +200,12 @@ export default function App() {
     }, 850);
   };
 
+  const handleTogglePin = (id: string) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, pinned: !m.pinned } : m))
+    );
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 font-sans flex flex-col antialiased relative overflow-hidden">
       
@@ -323,6 +329,7 @@ export default function App() {
               isTyping={isTyping}
               onSendMessage={handleCustomSendMessage}
               onActionButtonClick={handleActionButtonClick}
+              onTogglePin={handleTogglePin}
             />
           </div>
 
