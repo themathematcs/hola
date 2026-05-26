@@ -1,0 +1,6 @@
+{
+  "name": "WhatsApp Copilot Chat Mockup",
+  "description": "An interactive mobile WhatsApp mockup showing a conversation between a user and a Copilot, getting instructions and producing rich responses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
